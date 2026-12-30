@@ -279,8 +279,8 @@
 
                 <!-- TWO TOWERS -->
                 <button
-                    class="movie-card coming-soon"
-                    disabled>
+                    class="movie-card"
+                    data-movie="twotowers">
 
                     <div class="movie-image">
 
@@ -289,16 +289,21 @@
                             <strong>The Two Towers</strong>
                         </div>
 
+                        <div class="movie-play">
+                            ▶
+                        </div>
+
                     </div>
 
                     <div class="movie-details">
 
                         <strong>
+                            The Lord of the Rings:
                             The Two Towers
                         </strong>
 
                         <span>
-                            Coming Soon
+                            Extended Edition · 2002
                         </span>
 
                     </div>
@@ -308,14 +313,18 @@
 
                 <!-- RETURN OF THE KING -->
                 <button
-                    class="movie-card coming-soon"
-                    disabled>
+                    class="movie-card"
+                    data-movie="returnoftheking">
 
                     <div class="movie-image">
 
                         <div class="movie-placeholder">
                             <span>THE LORD OF THE RINGS</span>
-                            <strong>Return of the King</strong>
+                            <strong>The Return<br>of the King</strong>
+                        </div>
+
+                        <div class="movie-play">
+                            ▶
                         </div>
 
                     </div>
@@ -323,11 +332,12 @@
                     <div class="movie-details">
 
                         <strong>
+                            The Lord of the Rings:
                             The Return of the King
                         </strong>
 
                         <span>
-                            Coming Soon
+                            Extended Edition · 2003
                         </span>
 
                     </div>
@@ -338,49 +348,68 @@
 
         </section>
 
+
         <!-- TV SERIES -->
-<section class="series-section" id="series">
+        <section class="series-section" id="series">
 
-    <div class="section-heading">
-        <div>
-            <span class="small-heading">ON DEMAND</span>
-            <h2>TV Series</h2>
-        </div>
-    </div>
+            <div class="section-heading">
 
-    <div class="movie-grid">
-
-        <button class="movie-card" data-series="hp01">
-            <div class="movie-image">
-                <div class="movie-placeholder">
-                    <span>HARRY POTTER</span>
-                    <strong>Episode 1</strong>
+                <div>
+                    <span class="small-heading">ON DEMAND</span>
+                    <h2>TV Series</h2>
                 </div>
-                <div class="movie-play">▶</div>
-            </div>
-            <div class="movie-details">
-                <strong>Harry Potter</strong>
-                <span>Season 1 · Episode 1 · 720p</span>
-            </div>
-        </button>
 
-        <button class="movie-card" data-series="hp02">
-            <div class="movie-image">
-                <div class="movie-placeholder">
-                    <span>HARRY POTTER</span>
-                    <strong>Episode 2</strong>
-                </div>
-                <div class="movie-play">▶</div>
             </div>
-            <div class="movie-details">
-                <strong>Harry Potter</strong>
-                <span>Season 1 · Episode 2 · 720p</span>
+
+
+            <div class="movie-grid">
+
+                <!-- HARRY POTTER EPISODE 1 -->
+                <button class="movie-card" data-series="hp01">
+
+                    <div class="movie-image">
+
+                        <div class="movie-placeholder">
+                            <span>HARRY POTTER</span>
+                            <strong>Episode 1</strong>
+                        </div>
+
+                        <div class="movie-play">▶</div>
+
+                    </div>
+
+                    <div class="movie-details">
+                        <strong>Harry Potter</strong>
+                        <span>Season 1 · Episode 1 · 720p</span>
+                    </div>
+
+                </button>
+
+
+                <!-- HARRY POTTER EPISODE 2 -->
+                <button class="movie-card" data-series="hp02">
+
+                    <div class="movie-image">
+
+                        <div class="movie-placeholder">
+                            <span>HARRY POTTER</span>
+                            <strong>Episode 2</strong>
+                        </div>
+
+                        <div class="movie-play">▶</div>
+
+                    </div>
+
+                    <div class="movie-details">
+                        <strong>Harry Potter</strong>
+                        <span>Season 1 · Episode 2 · 720p</span>
+                    </div>
+
+                </button>
+
             </div>
-        </button>
 
-    </div>
-
-</section>
+        </section>
 
 
         <!-- SCHEDULE -->
@@ -449,7 +478,7 @@
     </footer>
 
 
-    <script src="app.js?v=14"></script>
+    <script src="app.js?v=15"></script>
 
 </body>
 
