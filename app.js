@@ -6,8 +6,7 @@ const programmeTypeText = document.getElementById("programmeTypeText");
 
 const showTitle = document.getElementById("showTitle");
 const episodeTitle = document.getElementById("episodeTitle");
-const programmeDescription =
-    document.getElementById("programmeDescription");
+const programmeDescription = document.getElementById("programmeDescription");
 
 const upNext = document.getElementById("upNext");
 const nextShow = document.getElementById("nextShow");
@@ -18,7 +17,6 @@ const backToLive = document.getElementById("backToLive");
 const scheduleNow = document.getElementById("scheduleNow");
 const scheduleNext = document.getElementById("scheduleNext");
 
-
 const API_URL =
     "https://justwatch-api.phil-roberts90.workers.dev/api/episodes";
 
@@ -26,21 +24,17 @@ const R2_URL =
     "https://pub-0c54462e81d94754bbee0244e9ff69d7.r2.dev/";
 
 
-/*
-    DEL BOCA VISTA BROADCAST START
-*/
+/* ==========================================
+   DEL BOCA VISTA BROADCAST START
+========================================== */
 
 const CHANNEL_START =
     new Date("2026-09-21T20:00:00+01:00").getTime();
 
 
-/*
-    MOVIE LIBRARY
-
-    Adding future movies is easy:
-    add another object here and another
-    movie card in index.html.
-*/
+/* ==========================================
+   MOVIE LIBRARY
+========================================== */
 
 const movies = {
 
@@ -58,6 +52,38 @@ const movies = {
         key:
             "Movies/LOTR/LOTR-Fellowship-Extended.mp4"
 
+    },
+
+    twotowers: {
+
+        title:
+            "The Lord of the Rings: The Two Towers",
+
+        subtitle:
+            "Extended Edition · 2002",
+
+        description:
+            "The Two Towers · Extended Edition",
+
+        key:
+            "Movies/LOTR/twotowers.mp4"
+
+    },
+
+    returnoftheking: {
+
+        title:
+            "The Lord of the Rings: The Return of the King",
+
+        subtitle:
+            "Extended Edition · 2003",
+
+        description:
+            "The Return of the King · Extended Edition",
+
+        key:
+            "Movies/LOTR/Return of the King.mp4"
+
     }
 
 };
@@ -68,6 +94,7 @@ const movies = {
 ========================================== */
 
 const tvSeries = {
+
     hp01: {
         title: "Harry Potter",
         subtitle: "Season 1 · Episode 1",
@@ -81,9 +108,8 @@ const tvSeries = {
         description: "Season 1 · Episode 2 · 720p · English",
         key: "tv/HarryPotter/HPS01E02_720p_English.mp4"
     }
+
 };
-
-
 
 
 let episodes = [];
@@ -355,12 +381,6 @@ function loadBroadcast(autoplay = false) {
         "loadedmetadata",
         () => {
 
-            /*
-                Make sure the user hasn't
-                selected a movie while this
-                metadata was loading.
-            */
-
             if (playerMode !== "live") {
 
                 return;
@@ -405,13 +425,13 @@ function loadBroadcast(autoplay = false) {
 
 
 /* ==========================================
-   PLAY MOVIE
+   PLAY MOVIE OR TV SERIES
 ========================================== */
 
 function playMovie(movieID) {
 
     const movie =
-    movies[movieID] || tvSeries[movieID];
+        movies[movieID] || tvSeries[movieID];
 
 
     if (!movie) {
@@ -430,17 +450,13 @@ function playMovie(movieID) {
         "movie";
 
 
-    /*
-        Change programme information.
-    */
-
     programmeType.classList.add(
         "movie-mode"
     );
 
 
     programmeTypeText.textContent =
-    tvSeries[movieID] ? "TV SERIES" : "MOVIE";
+        tvSeries[movieID] ? "TV SERIES" : "MOVIE";
 
 
     showTitle.textContent =
@@ -455,19 +471,9 @@ function playMovie(movieID) {
         movie.description;
 
 
-    /*
-        Movies don't have an
-        "Up Next" live programme.
-    */
-
     upNext.style.display =
         "none";
 
-
-    /*
-        Give the viewer a way back
-        to the live channel.
-    */
 
     backToLive.hidden =
         false;
@@ -476,10 +482,6 @@ function playMovie(movieID) {
     placeholder.style.display =
         "none";
 
-
-    /*
-        Load movie from beginning.
-    */
 
     videoPlayer.src =
         getR2URL(movie.key);
@@ -518,11 +520,6 @@ function playMovie(movieID) {
         { once: true }
     );
 
-
-    /*
-        Move the browser back to
-        the video player.
-    */
 
     document
         .getElementById("watch")
@@ -588,14 +585,6 @@ backToLive.addEventListener(
     "click",
     () => {
 
-        /*
-            Recalculate the live position.
-
-            Seinfeld has continued
-            broadcasting while the movie
-            was being watched.
-        */
-
         loadBroadcast(true);
 
     }
@@ -609,13 +598,6 @@ backToLive.addEventListener(
 videoPlayer.addEventListener(
     "ended",
     () => {
-
-        /*
-            Movies simply finish.
-
-            Live TV resynchronises with
-            the broadcast clock.
-        */
 
         if (playerMode === "movie") {
 
@@ -746,6 +728,7 @@ async function loadLibrary() {
 ========================================== */
 
 loadLibrary();
+
 
 /* ==========================================
    TV SERIES BUTTONS
