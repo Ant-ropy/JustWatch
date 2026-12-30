@@ -63,6 +63,29 @@ const movies = {
 };
 
 
+/* ==========================================
+   TV SERIES LIBRARY
+========================================== */
+
+const tvSeries = {
+    hp01: {
+        title: "Harry Potter",
+        subtitle: "Season 1 · Episode 1",
+        description: "Season 1 · Episode 1 · 720p · English",
+        key: "YOUR_AUTHORISED_EPISODE_1_OBJECT_KEY"
+    },
+
+    hp02: {
+        title: "Harry Potter",
+        subtitle: "Season 1 · Episode 2",
+        description: "Season 1 · Episode 2 · 720p · English",
+        key: "YOUR_AUTHORISED_EPISODE_2_OBJECT_KEY"
+    }
+};
+
+
+
+
 let episodes = [];
 let currentEpisode = 0;
 
@@ -388,7 +411,7 @@ function loadBroadcast(autoplay = false) {
 function playMovie(movieID) {
 
     const movie =
-        movies[movieID];
+    movies[movieID] || tvSeries[movieID];
 
 
     if (!movie) {
@@ -417,7 +440,7 @@ function playMovie(movieID) {
 
 
     programmeTypeText.textContent =
-        "MOVIE";
+    tvSeries[movieID] ? "TV SERIES" : "MOVIE";
 
 
     showTitle.textContent =
@@ -723,3 +746,19 @@ async function loadLibrary() {
 ========================================== */
 
 loadLibrary();
+
+/* ==========================================
+   TV SERIES BUTTONS
+========================================== */
+
+document
+    .querySelectorAll(".movie-card[data-series]")
+    .forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            playMovie(button.dataset.series);
+
+        });
+
+    });
