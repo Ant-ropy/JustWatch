@@ -39,51 +39,24 @@ const CHANNEL_START =
 const movies = {
 
     fellowship: {
-
-        title:
-            "The Lord of the Rings: The Fellowship of the Ring",
-
-        subtitle:
-            "Extended Edition · 2001",
-
-        description:
-            "The Fellowship of the Ring · Extended Edition",
-
-        key:
-            "Movies/LOTR/LOTR-Fellowship-Extended.mp4"
-
+        title: "The Lord of the Rings: The Fellowship of the Ring",
+        subtitle: "Extended Edition · 2001",
+        description: "The Fellowship of the Ring · Extended Edition",
+        key: "Movies/LOTR/LOTR-Fellowship-Extended.mp4"
     },
 
     twotowers: {
-
-        title:
-            "The Lord of the Rings: The Two Towers",
-
-        subtitle:
-            "Extended Edition · 2002",
-
-        description:
-            "The Two Towers · Extended Edition",
-
-        key:
-            "Movies/LOTR/twotowers.mp4"
-
+        title: "The Lord of the Rings: The Two Towers",
+        subtitle: "Extended Edition · 2002",
+        description: "The Two Towers · Extended Edition",
+        key: "Movies/LOTR/twotowers.mp4"
     },
 
     returnoftheking: {
-
-        title:
-            "The Lord of the Rings: The Return of the King",
-
-        subtitle:
-            "Extended Edition · 2003",
-
-        description:
-            "The Return of the King · Extended Edition",
-
-        key:
-            "Movies/LOTR/Return of the King.mp4"
-
+        title: "The Lord of the Rings: The Return of the King",
+        subtitle: "Extended Edition · 2003",
+        description: "The Return of the King · Extended Edition",
+        key: "Movies/LOTR/Return of the King.mp4"
     }
 
 };
@@ -97,6 +70,8 @@ const tvSeries = {
 
     hp01: {
         title: "Harry Potter",
+        season: 1,
+        episode: 1,
         subtitle: "Season 1 · Episode 1",
         description: "Season 1 · Episode 1 · 720p · English",
         key: "tv/HarryPotter/HPS01E01_720p_English.mp4"
@@ -104,6 +79,8 @@ const tvSeries = {
 
     hp02: {
         title: "Harry Potter",
+        season: 1,
+        episode: 2,
         subtitle: "Season 1 · Episode 2",
         description: "Season 1 · Episode 2 · 720p · English",
         key: "tv/HarryPotter/HPS01E02_720p_English.mp4"
@@ -114,14 +91,6 @@ const tvSeries = {
 
 let episodes = [];
 let currentEpisode = 0;
-
-
-/*
-    playerMode can be:
-
-    "live"
-    "movie"
-*/
 
 let playerMode = "live";
 
@@ -171,13 +140,11 @@ function getVideoURL(episode) {
 
 function getBroadcastPosition() {
 
-    const totalRuntime =
-        episodes.reduce(
-            (total, episode) =>
-                total + Number(episode.duration),
-            0
-        );
-
+    const totalRuntime = episodes.reduce(
+        (total, episode) =>
+            total + Number(episode.duration),
+        0
+    );
 
     if (!totalRuntime) {
 
@@ -187,23 +154,16 @@ function getBroadcastPosition() {
 
     }
 
+    const elapsed = Math.max(
+        0,
+        (Date.now() - CHANNEL_START) / 1000
+    );
 
-    const elapsed =
-        Math.max(
-            0,
-            (Date.now() - CHANNEL_START) / 1000
-        );
-
-
-    let position =
-        elapsed % totalRuntime;
-
+    let position = elapsed % totalRuntime;
 
     for (let i = 0; i < episodes.length; i++) {
 
-        const duration =
-            Number(episodes[i].duration);
-
+        const duration = Number(episodes[i].duration);
 
         if (position < duration) {
 
@@ -214,11 +174,9 @@ function getBroadcastPosition() {
 
         }
 
-
         position -= duration;
 
     }
-
 
     return {
         index: 0,
@@ -232,10 +190,7 @@ function getBroadcastPosition() {
    UPDATE SCHEDULE
 ========================================== */
 
-function updateSchedule(
-    episode,
-    nextEpisodeObject
-) {
+function updateSchedule(episode, nextEpisodeObject) {
 
     if (scheduleNow) {
 
@@ -243,7 +198,6 @@ function updateSchedule(
             episodeLabel(episode);
 
     }
-
 
     if (scheduleNext) {
 
@@ -259,47 +213,28 @@ function updateSchedule(
    LIVE UI
 ========================================== */
 
-function showLiveUI(
-    episode,
-    nextEpisodeObject
-) {
+function showLiveUI(episode, nextEpisodeObject) {
 
-    programmeType.classList.remove(
-        "movie-mode"
-    );
+    programmeType.classList.remove("movie-mode");
 
+    programmeTypeText.textContent = "LIVE";
 
-    programmeTypeText.textContent =
-        "LIVE";
-
-
-    showTitle.textContent =
-        "Seinfeld";
-
+    showTitle.textContent = "Seinfeld";
 
     episodeTitle.textContent =
         episodeLabel(episode);
 
-
     programmeDescription.textContent =
         "You're watching the live channel.";
 
-
-    nextShow.textContent =
-        "Seinfeld";
-
+    nextShow.textContent = "Seinfeld";
 
     nextEpisode.textContent =
         episodeLabel(nextEpisodeObject);
 
+    upNext.style.display = "";
 
-    upNext.style.display =
-        "";
-
-
-    backToLive.hidden =
-        true;
-
+    backToLive.hidden = true;
 
     updateSchedule(
         episode,
@@ -321,47 +256,30 @@ function loadBroadcast(autoplay = false) {
 
     }
 
+    playerMode = "live";
 
-    playerMode =
-        "live";
+    const broadcast = getBroadcastPosition();
 
+    currentEpisode = broadcast.index;
 
-    const broadcast =
-        getBroadcastPosition();
-
-
-    currentEpisode =
-        broadcast.index;
-
-
-    const episode =
-        episodes[currentEpisode];
-
+    const episode = episodes[currentEpisode];
 
     const nextIndex =
-        (currentEpisode + 1) %
-        episodes.length;
+        (currentEpisode + 1) % episodes.length;
 
-
-    const nextEpisodeObject =
-        episodes[nextIndex];
-
+    const nextEpisodeObject = episodes[nextIndex];
 
     showLiveUI(
         episode,
         nextEpisodeObject
     );
 
-
-    placeholder.style.display =
-        "none";
-
+    placeholder.style.display = "none";
 
     console.log(
         "Currently broadcasting:",
         episodeLabel(episode)
     );
-
 
     console.log(
         "Broadcast position:",
@@ -369,13 +287,9 @@ function loadBroadcast(autoplay = false) {
         "seconds"
     );
 
-
-    videoPlayer.src =
-        getVideoURL(episode);
-
+    videoPlayer.src = getVideoURL(episode);
 
     videoPlayer.load();
-
 
     videoPlayer.addEventListener(
         "loadedmetadata",
@@ -387,13 +301,10 @@ function loadBroadcast(autoplay = false) {
 
             }
 
-
-            videoPlayer.currentTime =
-                Math.min(
-                    broadcast.time,
-                    videoPlayer.duration
-                );
-
+            videoPlayer.currentTime = Math.min(
+                broadcast.time,
+                videoPlayer.duration
+            );
 
             console.log(
                 "Synced to:",
@@ -401,19 +312,16 @@ function loadBroadcast(autoplay = false) {
                 "seconds"
             );
 
-
             if (autoplay) {
 
-                videoPlayer
-                    .play()
-                    .catch(error => {
+                videoPlayer.play().catch(error => {
 
-                        console.log(
-                            "Autoplay prevented:",
-                            error
-                        );
+                    console.log(
+                        "Autoplay prevented:",
+                        error
+                    );
 
-                    });
+                });
 
             }
 
@@ -433,7 +341,6 @@ function playMovie(movieID) {
     const movie =
         movies[movieID] || tvSeries[movieID];
 
-
     if (!movie) {
 
         console.error(
@@ -445,50 +352,29 @@ function playMovie(movieID) {
 
     }
 
+    playerMode = "movie";
 
-    playerMode =
-        "movie";
-
-
-    programmeType.classList.add(
-        "movie-mode"
-    );
-
+    programmeType.classList.add("movie-mode");
 
     programmeTypeText.textContent =
         tvSeries[movieID] ? "TV SERIES" : "MOVIE";
 
+    showTitle.textContent = movie.title;
 
-    showTitle.textContent =
-        movie.title;
-
-
-    episodeTitle.textContent =
-        movie.subtitle;
-
+    episodeTitle.textContent = movie.subtitle;
 
     programmeDescription.textContent =
         movie.description;
 
+    upNext.style.display = "none";
 
-    upNext.style.display =
-        "none";
+    backToLive.hidden = false;
 
+    placeholder.style.display = "none";
 
-    backToLive.hidden =
-        false;
-
-
-    placeholder.style.display =
-        "none";
-
-
-    videoPlayer.src =
-        getR2URL(movie.key);
-
+    videoPlayer.src = getR2URL(movie.key);
 
     videoPlayer.load();
-
 
     videoPlayer.addEventListener(
         "loadedmetadata",
@@ -500,26 +386,20 @@ function playMovie(movieID) {
 
             }
 
+            videoPlayer.currentTime = 0;
 
-            videoPlayer.currentTime =
-                0;
+            videoPlayer.play().catch(error => {
 
+                console.log(
+                    "Movie autoplay prevented:",
+                    error
+                );
 
-            videoPlayer
-                .play()
-                .catch(error => {
-
-                    console.log(
-                        "Movie autoplay prevented:",
-                        error
-                    );
-
-                });
+            });
 
         },
         { once: true }
     );
-
 
     document
         .getElementById("watch")
@@ -535,21 +415,14 @@ function playMovie(movieID) {
 ========================================== */
 
 document
-    .querySelectorAll(
-        ".movie-card[data-movie]"
-    )
+    .querySelectorAll(".movie-card[data-movie]")
     .forEach(button => {
 
-        button.addEventListener(
-            "click",
-            () => {
+        button.addEventListener("click", () => {
 
-                playMovie(
-                    button.dataset.movie
-                );
+            playMovie(button.dataset.movie);
 
-            }
-        );
+        });
 
     });
 
@@ -560,56 +433,189 @@ document
 
 document
     .getElementById("seinfeldChannel")
-    .addEventListener(
-        "click",
-        () => {
+    .addEventListener("click", () => {
 
-            loadBroadcast(true);
+        loadBroadcast(true);
 
+        document
+            .getElementById("watch")
+            .scrollIntoView({
+                behavior: "smooth"
+            });
 
-            document
-                .getElementById("watch")
-                .scrollIntoView({
-                    behavior: "smooth"
-                });
-
-        }
-    );
+    });
 
 
 /* ==========================================
    BACK TO LIVE TV
 ========================================== */
 
-backToLive.addEventListener(
-    "click",
-    () => {
+backToLive.addEventListener("click", () => {
 
-        loadBroadcast(true);
+    loadBroadcast(true);
 
-    }
-);
+});
 
 
 /* ==========================================
    VIDEO FINISHED
 ========================================== */
 
-videoPlayer.addEventListener(
-    "ended",
-    () => {
+videoPlayer.addEventListener("ended", () => {
 
-        if (playerMode === "movie") {
+    if (playerMode === "movie") {
 
-            return;
-
-        }
-
-
-        loadBroadcast(true);
+        return;
 
     }
+
+    loadBroadcast(true);
+
+});
+
+
+/* ==========================================
+   TV SERIES DROPDOWN SELECTORS
+========================================== */
+
+const hpSeason =
+    document.getElementById("hpSeason");
+
+const hpEpisode =
+    document.getElementById("hpEpisode");
+
+const hpWatch =
+    document.getElementById("hpWatch");
+
+const hpSeriesMeta =
+    document.getElementById("hpSeriesMeta");
+
+
+const hpEpisodes = Object.entries(tvSeries)
+    .filter(([id, episode]) =>
+        episode.title === "Harry Potter"
+    );
+
+
+/* ==========================================
+   POPULATE SEASONS
+========================================== */
+
+function populateHPSeasons() {
+
+    hpSeason.innerHTML = "";
+
+    const seasons = [
+        ...new Set(
+            hpEpisodes.map(
+                ([id, episode]) => episode.season
+            )
+        )
+    ].sort((a, b) => a - b);
+
+    seasons.forEach(season => {
+
+        const option = document.createElement("option");
+
+        option.value = season;
+
+        option.textContent = `Season ${season}`;
+
+        hpSeason.appendChild(option);
+
+    });
+
+    hpSeriesMeta.textContent =
+        `${seasons.length} ${seasons.length === 1 ? "Season" : "Seasons"} · ` +
+        `${hpEpisodes.length} ${hpEpisodes.length === 1 ? "Episode" : "Episodes"}`;
+
+    hpSeason.disabled = seasons.length === 0;
+
+    populateHPEpisodes();
+
+}
+
+
+/* ==========================================
+   POPULATE EPISODES
+========================================== */
+
+function populateHPEpisodes() {
+
+    hpEpisode.innerHTML = "";
+
+    const selectedSeason = Number(hpSeason.value);
+
+    const filteredEpisodes = hpEpisodes
+        .filter(([id, episode]) =>
+            episode.season === selectedSeason
+        )
+        .sort((a, b) =>
+            a[1].episode - b[1].episode
+        );
+
+    filteredEpisodes.forEach(([id, episode]) => {
+
+        const option = document.createElement("option");
+
+        option.value = id;
+
+        option.textContent =
+            `Episode ${episode.episode}`;
+
+        hpEpisode.appendChild(option);
+
+    });
+
+    hpEpisode.disabled =
+        filteredEpisodes.length === 0;
+
+    updateHPWatchButton();
+
+}
+
+
+/* ==========================================
+   UPDATE WATCH BUTTON
+========================================== */
+
+function updateHPWatchButton() {
+
+    const selectedEpisode =
+        tvSeries[hpEpisode.value];
+
+    hpWatch.disabled = !selectedEpisode;
+
+    hpWatch.textContent = selectedEpisode
+        ? `▶ Watch Episode ${selectedEpisode.episode}`
+        : "No episodes available";
+
+}
+
+
+/* ==========================================
+   SERIES EVENT LISTENERS
+========================================== */
+
+hpSeason.addEventListener(
+    "change",
+    populateHPEpisodes
 );
+
+hpEpisode.addEventListener(
+    "change",
+    updateHPWatchButton
+);
+
+hpWatch.addEventListener("click", () => {
+
+    if (hpEpisode.value) {
+
+        playMovie(hpEpisode.value);
+
+    }
+
+});
 
 
 /* ==========================================
@@ -620,22 +626,17 @@ async function loadLibrary() {
 
     try {
 
-        placeholder.style.display =
-            "flex";
-
+        placeholder.style.display = "flex";
 
         placeholder.textContent =
             "Tuning into Del Boca Vista...";
 
-
-        const response =
-            await fetch(
-                API_URL,
-                {
-                    cache: "no-store"
-                }
-            );
-
+        const response = await fetch(
+            API_URL,
+            {
+                cache: "no-store"
+            }
+        );
 
         if (!response.ok) {
 
@@ -645,19 +646,11 @@ async function loadLibrary() {
 
         }
 
+        const data = await response.json();
 
-        const data =
-            await response.json();
+        episodes = data.episodes;
 
-
-        episodes =
-            data.episodes;
-
-
-        if (
-            !episodes ||
-            episodes.length === 0
-        ) {
+        if (!episodes || episodes.length === 0) {
 
             throw new Error(
                 "No episodes found."
@@ -665,20 +658,13 @@ async function loadLibrary() {
 
         }
 
-
-        const missingDuration =
-            episodes.find(
-                episode =>
-                    !Number.isFinite(
-                        Number(
-                            episode.duration
-                        )
-                    ) ||
-                    Number(
-                        episode.duration
-                    ) <= 0
-            );
-
+        const missingDuration = episodes.find(
+            episode =>
+                !Number.isFinite(
+                    Number(episode.duration)
+                ) ||
+                Number(episode.duration) <= 0
+        );
 
         if (missingDuration) {
 
@@ -688,18 +674,31 @@ async function loadLibrary() {
 
         }
 
-
         console.log(
             `${episodes.length} episodes discovered`
         );
-
 
         console.log(
             "Episode schedule loaded instantly."
         );
 
+        if (playerMode === "live") {
 
-        loadBroadcast();
+            loadBroadcast();
+
+        } else {
+
+            const broadcast = getBroadcastPosition();
+
+            const nextIndex =
+                (broadcast.index + 1) % episodes.length;
+
+            updateSchedule(
+                episodes[broadcast.index],
+                episodes[nextIndex]
+            );
+
+        }
 
     }
 
@@ -710,13 +709,14 @@ async function loadLibrary() {
             error
         );
 
+        if (playerMode === "live") {
 
-        placeholder.style.display =
-            "flex";
+            placeholder.style.display = "flex";
 
+            placeholder.textContent =
+                "Unable to tune into Del Boca Vista.";
 
-        placeholder.textContent =
-            "Unable to tune into Del Boca Vista.";
+        }
 
     }
 
@@ -727,21 +727,6 @@ async function loadLibrary() {
    START DEL BOCA VISTA
 ========================================== */
 
+populateHPSeasons();
+
 loadLibrary();
-
-
-/* ==========================================
-   TV SERIES BUTTONS
-========================================== */
-
-document
-    .querySelectorAll(".movie-card[data-series]")
-    .forEach(button => {
-
-        button.addEventListener("click", () => {
-
-            playMovie(button.dataset.series);
-
-        });
-
-    });
