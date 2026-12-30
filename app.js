@@ -72,14 +72,14 @@ const tvSeries = {
         title: "Harry Potter",
         subtitle: "Season 1 · Episode 1",
         description: "Season 1 · Episode 1 · 720p · English",
-        key: "YOUR_AUTHORISED_EPISODE_1_OBJECT_KEY"
+        key: "tv/HarryPotter/HPS01E01_720p_English.mp4"
     },
 
     hp02: {
         title: "Harry Potter",
         subtitle: "Season 1 · Episode 2",
         description: "Season 1 · Episode 2 · 720p · English",
-        key: "YOUR_AUTHORISED_EPISODE_2_OBJECT_KEY"
+        key: "tv/HarryPotter/HPS01E02_720p_English.mp4"
     }
 };
 
