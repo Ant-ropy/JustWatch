@@ -667,3 +667,50 @@ footer {
     }
 
 }
+
+/* ------------------------------
+   TV SERIES
+--------------------------------*/
+
+.series-section {
+    width: min(1200px, 92%);
+    margin: 0 auto 100px;
+}
+
+.series-section .movie-image {
+    background: linear-gradient(
+        135deg,
+        #252d38,
+        #090b0f
+    );
+}
+
+.series-section .movie-placeholder strong {
+    color: #e1d3ac;
+}
+
+.series-section .movie-placeholder span {
+    color: #b7a47b;
+}
+
+section[id] {
+    scroll-margin-top: 90px;
+}
+
+@media (max-width: 600px) {
+
+    .series-section {
+        width: calc(100% - 36px);
+        margin-bottom: 70px;
+    }
+
+    .header {
+        flex-wrap: wrap;
+    }
+
+    .nav {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+}
