@@ -3,40 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#070a08">
-<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#070908">
+<meta name="referrer" content="same-origin">
 <meta name="robots" content="noindex,nofollow">
 <title>Sign in · Del Boca Vista</title>
-<link rel="stylesheet" href="/login.css">
-<script defer src="/login.js"></script>
+<link rel="stylesheet" href="/login.css?v=cinema-2">
+<script defer src="/login.js?v=cinema-2"></script>
 </head>
 <body>
 <main id="dbv-login" aria-label="Del Boca Vista sign in">
-<div class="scene">
-  <div class="brand">Del Boca Vista</div>
-  <button class="reset cursor-interaction" type="button" hidden>Reset ↺</button>
-  <canvas class="goo" aria-hidden="true"></canvas>
-  <canvas class="wash" aria-hidden="true"></canvas>
-  <canvas class="splat-drops" aria-hidden="true"></canvas>
-  <div class="floor-light" aria-hidden="true"></div>
-  <button class="lamp-button cursor-interaction" type="button" aria-label="Switch off the lava lamp and reveal the login">
-    <span class="lamp" aria-hidden="true">
-      <span class="halo"></span><span class="top"></span>
-      <span class="glass"><canvas class="wax-canvas" aria-hidden="true"></canvas></span>
-      <span class="base"><span class="led"></span></span><span class="shadow"></span><span class="exhaust"></span>
-    </span>
-  </button>
-  <p class="hint">Tap the lamp to switch it off.</p>
-  <form class="form" method="post" action="/api/login" hidden>
-    <h2>Welcome back.</h2>
-    <p class="intro">Your evening starts here.</p>
-    <label for="random-splat-user">Username</label><input id="random-splat-user" name="username" placeholder="Username" autocomplete="username" maxlength="128" required>
-    <label for="random-splat-pass">Password</label><input id="random-splat-pass" name="password" type="password" placeholder="Password" autocomplete="current-password" maxlength="256" required>
-    <button class="signin cursor-interaction" type="submit">Sign in</button>
-    <p class="note" role="status" aria-live="polite"></p>
-  </form>
-</div>
-<noscript><p class="noscript">Enable JavaScript to use the interactive sign-in page.</p></noscript>
+  <div class="scene">
+    <div class="studio" aria-hidden="true"><div class="ambient"></div><div class="surface"></div><div class="floor-reflection"></div><div class="vignette"></div></div>
+    <header class="masthead">
+      <div class="brand">DEL BOCA<span>VISTA</span></div>
+      <button class="reset cursor-interaction" type="button" hidden>Replay <span aria-hidden="true">↺</span></button>
+    </header>
+    <canvas class="goo" aria-hidden="true"></canvas>
+    <canvas class="wash" aria-hidden="true"></canvas>
+    <canvas class="splat-drops" aria-hidden="true"></canvas>
+    <div class="floor-light" aria-hidden="true"></div>
+    <div class="lamp-stage">
+      <button class="lamp-button cursor-interaction" type="button" aria-label="Switch off the lava lamp and reveal the login">
+        <span class="lamp" aria-hidden="true">
+          <span class="halo"></span>
+          <span class="shadow"></span>
+          <span class="top"><span class="cap-seam"></span></span>
+          <span class="glass">
+            <span class="liquid-background"></span>
+            <canvas class="wax-canvas" aria-hidden="true"></canvas>
+            <span class="glass-shine"></span>
+            <span class="glass-edge"></span>
+          </span>
+          <span class="base"><span class="base-seam"></span><span class="power-ring"><span class="led"></span></span></span>
+          <span class="exhaust"></span>
+        </span>
+      </button>
+      <p class="hint">Switch it off <span aria-hidden="true">↗</span></p>
+    </div>
+    <form class="form" method="post" action="/api/login" hidden>
+      <h1>Welcome back.</h1>
+      <label for="random-splat-user">Username</label>
+      <input id="random-splat-user" name="username" autocomplete="username" maxlength="128" required>
+      <label for="random-splat-pass">Password</label>
+      <input id="random-splat-pass" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+      <button class="signin cursor-interaction" type="submit">Sign in <span aria-hidden="true">→</span></button>
+      <p class="note" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+  <noscript><p class="noscript">Enable JavaScript to use the interactive sign-in page.</p></noscript>
 </main>
 </body>
 </html>

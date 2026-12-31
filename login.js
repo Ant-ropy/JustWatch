@@ -12,18 +12,19 @@
   const washCanvas=root.querySelector('.wash');
   const splatCanvas=root.querySelector('.splat-drops');
   const washCtx=washCanvas.getContext('2d');
-  const dpr=Math.min(2,Math.max(1.35,window.devicePixelRatio||1));
+  const dpr=Math.min(2,Math.max(1,window.devicePixelRatio||1));
+  const fieldScale=(w,h)=>Math.min(dpr,1.25,Math.sqrt(1050000/Math.max(1,w*h)));
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
   // Scalar field: nearby blobs join into a continuous soft liquid surface.
   class LiquidSurface {
-    constructor(canvas,w,h,scale){
+    constructor(canvas,w,h,scale,material='wax'){
       this.canvas=canvas;this.ctx=canvas.getContext('2d');
-      this.scale=scale;this.resize(w,h);
+      this.scale=scale;this.material=material;this.resize(w,h);
     }
-    resize(w,h){
-      this.w=w;this.h=h;
+    resize(w,h,scale=this.scale){
+      this.scale=scale;this.w=w;this.h=h;
       this.bw=Math.max(1,Math.round(w*this.scale));
       this.bh=Math.max(1,Math.round(h*this.scale));
       this.canvas.width=this.bw;this.canvas.height=this.bh;
@@ -54,15 +55,23 @@
       for(let y=minY;y<=maxY;y++) for(let x=minX;x<=maxX;x++){
         const i=y*W+x,f=F[i],j=i*4;
         if(f<=.25){B[j+3]=0;continue}
-        const edge=clamp((f-.25)/.4,0,1),center=clamp((f-.53)/1.5,0,1);
+        // An emissive wax material with a rounded surface normal, warm inner
+        // scattering, directional specular highlights and a translucent rim.
+        const edge=clamp((f-.25)/.43,0,1),depth=clamp((f-.27)/1.12,0,1);
         const gx=F[y*W+Math.min(W-1,x+1)]-F[y*W+Math.max(0,x-1)];
         const gy=F[Math.min(H-1,y+1)*W+x]-F[Math.max(0,y-1)*W+x];
-        const shine=clamp(center+(gx+gy)*1.25,0,1);
-        const spec=Math.pow(clamp((gx+gy)*3.2,0,1),2)*.44;
-        B[j]=Math.round(clamp(53+shine*144+spec*90,0,255));
-        B[j+1]=Math.round(clamp(182+edge*69+spec*18,0,255));
-        B[j+2]=Math.round(clamp(10+shine*105+spec*110,0,255));
-        B[j+3]=Math.round(clamp((f-.25)/.19,0,1)*255);
+        const gain=this.scale*13;
+        const nx=gx*gain,ny=gy*gain,nz=1;
+        const norm=Math.hypot(nx,ny,nz);
+        const diffuse=clamp((nx*.48+ny*.65+nz*.54)/norm,0,1);
+        const sheen=Math.pow(clamp((nx*.30+ny*.44+nz*.846)/norm,0,1),18);
+        const rim=Math.pow(1-edge,2),glow=.46+depth*.54;
+        const pool=this.material!=='wax';
+        const intensity=glow*(.57+.43*diffuse);
+        B[j]=Math.round(clamp((pool?27:49)+intensity*142+sheen*110+rim*44,0,255));
+        B[j+1]=Math.round(clamp(113+intensity*147+sheen*36+rim*50,0,255));
+        B[j+2]=Math.round(clamp(7+intensity*55+sheen*125+rim*25,0,255));
+        B[j+3]=Math.round(clamp((f-.25)/.13,0,1)*255);
       }
       this.ctx.putImageData(this.pixels,0,0,minX,minY,maxX-minX+1,maxY-minY+1);
     }
@@ -71,18 +80,19 @@
 
   // Positive temperature increases buoyancy. Hot wax rises and cool wax sinks.
   const glassW=100,glassH=156;
-  const waxSurface=new LiquidSurface(waxCanvas,glassW,glassH,2.8);
+  const waxSurface=new LiquidSurface(waxCanvas,glassW,glassH,3.3);
   let wax=[];
   function seedWax(){
     wax=[
-      {x:38,y:142,r:13,vx:1,vy:-5,t:1},
-      {x:62,y:145,r:16,vx:-2,vy:-6,t:1},
-      {x:48,y:126,r:13,vx:5,vy:-15,t:.95},
-      {x:47,y:83,r:10,vx:-4,vy:-18,t:.83},
-      {x:55,y:46,r:8,vx:3,vy:-13,t:.66},
-      {x:49,y:22,r:7,vx:2,vy:9,t:.14},
-      {x:67,y:113,r:8,vx:-5,vy:9,t:.14},
-      {x:33,y:103,r:7,vx:3,vy:14,t:.12}
+      {x:38,y:142,r:15,vx:1,vy:-5,t:1},
+      {x:62,y:145,r:17,vx:-2,vy:-6,t:1},
+      {x:48,y:123,r:11,vx:4,vy:-17,t:.98},
+      {x:47,y:81,r:14,vx:-3,vy:-12,t:.77},
+      {x:51,y:52,r:9,vx:2,vy:-13,t:.58},
+      {x:49,y:18,r:8,vx:2,vy:9,t:.14},
+      {x:65,y:109,r:7,vx:-4,vy:8,t:.13},
+      {x:33,y:100,r:4,vx:3,vy:14,t:.12},
+      {x:59,y:67,r:3.1,vx:-1,vy:-9,t:.68}
     ];
   }
   function waxStep(dt,time){
@@ -113,47 +123,57 @@
       if(p.x>max){p.x=max;p.vx=-Math.abs(p.vx)*.45}
       if(p.y<=p.r*.6+.05){p.t=clamp(p.t-dt*.8,0,1);p.vy=Math.max(0,p.vy*.2)}
       if(p.y>=glassH-p.r*.65-.05){p.t=clamp(p.t+dt*.7,0,1);p.vy=Math.min(0,p.vy*.25)}
-      p.sx=1;p.sy=1;
+      const deform=clamp(Math.abs(p.vy)/33,0,1);
+      p.sx=1-.10*deform;p.sy=1+.19*deform;
     }
   }
 
   let width=scene.clientWidth||360,height=scene.clientHeight||535;
-  const gooSurface=new LiquidSurface(gooCanvas,width,height,Math.min(1.65,dpr));
+  const gooSurface=new LiquidSurface(gooCanvas,width,height,fieldScale(width,height),'pool');
   let goo=[],launched=false,elapsed=0,last=0,raf=0,lastDraw=0;
-  const splatSurface=new LiquidSurface(splatCanvas,width,height,Math.min(1.65,dpr));
+  const splatSurface=new LiquidSurface(splatCanvas,width,height,fieldScale(width,height),'pool');
   let film=[],drops=[],outline=[],shape=null,splatAge=0,formBox=null,fullyRevealed=false,filmSettled=false,impacted=false;
   let randomState=1;
   function nextRandom(){randomState=(Math.imul(1664525,randomState)+1013904223)>>>0;return randomState/4294967296}
   const between=(a,b)=>a+(b-a)*nextRandom();
-  const IMPACT_TIME=.40;
+  const IMPACT_TIME=.46;
+  let keyboardLaunch=false;
   const formFields=()=>Array.from(form.querySelectorAll('input,button'));
   function resizeWave(){
-    washCanvas.width=Math.round(width*dpr);washCanvas.height=Math.round(height*dpr);
-    washCtx.setTransform(dpr,0,0,dpr,0,0);
+    const scale=Math.min(dpr,Math.sqrt(4500000/(width*height)));
+    washCanvas.width=Math.round(width*scale);washCanvas.height=Math.round(height*scale);
+    washCtx.setTransform(scale,0,0,scale,0,0);
     if(launched&&!form.hidden)measureForm();
   }
   function resize(){
-    const old=width;
-    width=scene.clientWidth||360;height=scene.clientHeight||535;
-    if(old&&old!==width)for(const p of [...goo,...drops])p.x=width/2+(p.x-old/2)*(width/old);
-    gooSurface.resize(width,height);splatSurface.resize(width,height);resizeWave();
-    if(launched){gooSurface.draw(goo);splatSurface.draw(drops);updateReveal();drawSplat();}
+    const w=scene.clientWidth||360,h=scene.clientHeight||535;
+    if(w===width&&h===height)return;
+    width=w;height=h;
+    gooSurface.resize(width,height,fieldScale(width,height));
+    splatSurface.resize(width,height,fieldScale(width,height));resizeWave();
+    // On a responsive layout change, settle the transition rather than leave
+    // a clipped form or misaligned splat on the new viewport.
+    if(launched){
+      filmSettled=true;impacted=true;drops=[];elapsed=8;
+      seedGoo(true);gooSurface.draw(goo);splatSurface.clear();finishReveal();
+      washCtx.clearRect(0,0,width,height);
+    }
   }
   resizeWave();
   if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(scene);
   // Fixed-size particles, gravity, pressure, cohesion, viscosity and floor collision.
   function seedGoo(still=false){
     goo=[];const floor=height-34,center=width/2;
-    const n=52,spread=Math.min(width*.39,155);
+    const n=64,spread=Math.min(width*.40,320);
     for(let i=0;i<n;i++){
       const angle=i*2.3999632297;
-      const r=7.3+(i%5)*1.25;
+      const r=6.5+(i%6)*1.65;
       if(still){
         const u=(i/(n-1)*2-1),row=i%4;
         goo.push({x:center+u*spread+(row-1.5)*3,y:floor-r*.54-row*3,r,vx:0,vy:0,sx:1.43,sy:.62,active:true,delay:0});
       }else{
-        goo.push({x:center+Math.cos(angle)*13,y:height/2+94.5+Math.sin(angle)*8,r,
-          vx:Math.cos(angle)*(52+(i%11)*17),vy:10+Math.sin(angle)*42,sx:1,sy:1,active:false,delay:.13+(i%18)*.012});
+        goo.push({x:center+Math.cos(angle)*13,y:height*.46+100+Math.sin(angle)*8,r,
+          vx:Math.cos(angle)*(80+(i%11)*22),vy:10+Math.sin(angle)*42,sx:1,sy:1,active:false,delay:.13+(i%18)*.012});
       }
     }
   }
@@ -172,7 +192,7 @@
         for(let j=i+1;j<goo.length;j++){
           const b=goo[j];if(!b.active)continue;
           let dx=b.x-a.x,dy=b.y-a.y;
-          if(Math.abs(dx)>43||Math.abs(dy)>43)continue;
+          if(Math.abs(dx)>46||Math.abs(dy)>46)continue;
           if(dx===0&&dy===0)dx=.01;
           const d=Math.hypot(dx,dy),rest=(a.r+b.r)*.68;
           let correction=0;
@@ -207,11 +227,11 @@
   // is a tapered neck with a rounded, irregular bulb, not a generic star.
   function makeSplat(){
     randomState=(Math.floor(Math.random()*4294967296)>>>0)||1;
-    const TAU=Math.PI*2,n=9+Math.floor(between(0,5));
+    const TAU=Math.PI*2,n=8+Math.floor(between(0,6));
     const weights=Array.from({length:n},()=>between(.48,1.6)),sum=weights.reduce((a,b)=>a+b,0);
     const gaps=weights.map(w=>w/sum*TAU),phase=between(0,TAU);
     const corePhase=between(0,TAU),corePhase2=between(0,TAU);
-    const core=(a)=>.70+.11*Math.sin(a*2+corePhase)+.08*Math.sin(a*3+corePhase2)+.045*Math.cos(a*5+corePhase);
+    const core=(a)=>.66+.12*Math.sin(a*2+corePhase)+.10*Math.sin(a*3+corePhase2)+.055*Math.cos(a*5+corePhase);
     const polar=(a,r)=>({x:Math.cos(a)*r,y:Math.sin(a)*r});
     const add=(a,b,k=1)=>({x:a.x+b.x*k,y:a.y+b.y*k});
     const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
@@ -221,7 +241,7 @@
       const prev=gaps[(i+n-1)%n],next=gaps[i],half=Math.min(prev,next)*between(.27,.40);
       const tilt=between(-half*.42,half*.42);
       const kind=nextRandom();
-      const length=Math.max(core(a)+.12,kind>.65?between(1.13,1.48):kind>.25?between(.94,1.16):between(.77,.96));
+      const length=Math.max(core(a)+.12,kind>.65?between(1.19,1.65):kind>.25?between(.96,1.20):between(.78,.96));
       const bulb=Math.min(between(.07,.22)* (kind<.23?1.3:1),Math.min(prev,next)*length*.42);
       arms.push({a,half,tilt,length,bulb});a+=next;
     }
@@ -250,15 +270,18 @@
     }
     const minX=Math.min(...points.map(q=>q.x)),maxX=Math.max(...points.map(q=>q.x));
     const minY=Math.min(...points.map(q=>q.y)),maxY=Math.max(...points.map(q=>q.y));
-    const w=Math.min(width-24,formBox.width+38),h=Math.min(315,formBox.height*1.04);
-    const left=clamp(width/2-w/2+between(-8,8),8,width-w-8);
-    const top=Math.max(26,formBox.top-54+between(-6,10));
+    // Much larger than the login card: irregularly offset on the glass,
+    // with space at the edges for scattered satellite droplets.
+    const w=Math.min(width-8,Math.max(formBox.width+90,Math.min(900,width*.79)));
+    const h=Math.min(height-34,Math.max(formBox.height+90,height*.73));
+    const left=clamp(width/2-w/2+between(-width*.037,width*.037),4,width-w-4);
+    const top=clamp(height*.44-h/2+between(-18,18),8,height-h-12);
     shape={left,width:w,top,height:h,cx:left+w/2,cy:top+h/2};
     outline=points.map(q=>({x:left+(q.x-minX)/(maxX-minX)*w,y:top+(q.y-minY)/(maxY-minY)*h}));
     // Measure the outline's upper/lower liquid envelope in vertical columns.
     // Deforming these columns keeps the original irregular contour during drainage.
     film=[];
-    const columns=48;
+    const columns=75;
     for(let i=0;i<=columns;i++){
       const x=left+w*clamp(i/columns,.0005,.9995),ys=[];
       for(let j=0;j<outline.length;j++){
@@ -272,7 +295,7 @@
         ys.push(nearest.y);
       }
       const t=Math.min(...ys),b=Math.max(...ys)+.05;
-      film.push({top:t,bottom:b,baseTop:t,baseBottom:b,topV:0,bottomV:0,adhesion:between(.48,1.1),settled:false});
+      film.push({top:t,bottom:b,baseTop:t,baseBottom:b,topV:0,bottomV:0,adhesion:between(.30,1.35),settled:false});
     }
     for(const point of outline){
       const f=clamp((point.x-left)/w,0,1)*(film.length-1),i=Math.floor(f),a=film[i],b=film[Math.min(film.length-1,i+1)],t=f-i;
@@ -289,13 +312,15 @@
     const cx=shape.cx,cy=shape.cy;
     // Detached, differently sized drops use random directions, adhesion and speed.
     // Fast satellites break away from the main shape; slower beads merge into it.
-    for(let i=0;i<39;i++){
-      const theta=between(0,Math.PI*2),satellite=i<14;
-      const speed=satellite?between(1130,1710):between(390,1030);
-      const r=satellite?between(3.2,8.8):between(5,12);
+    for(let i=0;i<46;i++){
+      const theta=between(0,Math.PI*2),satellite=i<27;
+      const diameter=2/Math.sqrt(Math.pow(Math.cos(theta)/(shape.width*.5),2)+Math.pow(Math.sin(theta)/(shape.height*.5),2));
+      const travel=diameter*.5*(satellite?between(.84,1.29):between(.36,.82));
+      const speed=travel*8.7;
+      const r=(satellite?between(1.9,8.2):between(4,13))*clamp(width/780,.68,1.23);
       drops.push({x:cx+Math.cos(theta)*6,y:cy+Math.sin(theta)*6,r,
-        vx:Math.cos(theta)*speed,vy:Math.sin(theta)*speed,release:between(.34,1.25),
-        sx:1,sy:1,active:true,adhesion:between(.54,.97)});
+        vx:Math.cos(theta)*speed,vy:Math.sin(theta)*speed,release:between(.32,1.48),
+        sx:1,sy:1,active:true,adhesion:between(.38,1.24)});
     }
   }
   function filmAt(t){
@@ -306,6 +331,7 @@
     if(fullyRevealed)return;
     fullyRevealed=true;form.style.clipPath='none';form.removeAttribute('aria-hidden');
     formFields().forEach(el=>{el.disabled=false});reset.hidden=false;
+    if(keyboardLaunch)form.elements.username.focus({preventScroll:true});
   }
   function updateReveal(){
     if(!formBox||!film.length||fullyRevealed)return;
@@ -327,8 +353,9 @@
       const tops=film.map(n=>n.top),bottoms=film.map(n=>n.bottom);
       for(let i=0;i<film.length;i++){
         const n=film[i],j=Math.max(0,i-1),k=Math.min(film.length-1,i+1);
-        const aTop=95+n.adhesion*120+((tops[j]+tops[k])*.5-n.top)*18;
-        const aBottom=235+n.adhesion*130+((bottoms[j]+bottoms[k])*.5-n.bottom)*9;
+        const accel=clamp(height/700,.8,1.65);
+        const aTop=(125+n.adhesion*168)*accel+((tops[j]+tops[k])*.5-n.top)*12;
+        const aBottom=(225+n.adhesion*195)*accel+((bottoms[j]+bottoms[k])*.5-n.bottom)*8;
         n.topV=(n.topV+aTop*dt)*Math.exp(-dt*.70);
         n.bottomV=(n.bottomV+aBottom*dt)*Math.exp(-dt*.58);
         n.top=Math.min(floor,n.top+n.topV*dt);
@@ -338,7 +365,7 @@
         filmSettled=true;
         for(let i=0;i<film.length;i+=2){
           const x=shape.left+shape.width*i/(film.length-1);
-          goo.push({x,y:floor-7,r:10,vx:(i-16)*3,vy:0,sx:1.5,sy:.62,active:true,delay:0});
+          goo.push({x,y:floor-7,r:8+(i%5)*1.2,vx:(i-film.length/2)*2.4,vy:0,sx:1.5,sy:.62,active:true,delay:0});
         }
         finishReveal();
       }
@@ -363,31 +390,28 @@
       }
     }
   }
-  function curvedEdge(ctx,arr,reverse=false){
-    const points=reverse?arr.slice().reverse():arr;
-    for(let i=0;i<points.length-1;i++){
-      const a=points[i],b=points[i+1];
-      ctx.quadraticCurveTo(a.x,a.y,(a.x+b.x)/2,(a.y+b.y)/2);
-    }
-    ctx.lineTo(points[points.length-1].x,points[points.length-1].y);
-  }
+  const TAU=Math.PI*2;
   function drawSplat(){
     washCtx.clearRect(0,0,width,height);
     if(!launched||reduce||!shape)return;
-    const {cx,cy}=shape;
+    const ctx=washCtx,{cx,cy}=shape;
     if(!impacted){
-      if(elapsed>.15){
-        const q=clamp((elapsed-.15)/(IMPACT_TIME-.15),0,1),r=4+25*q*q;
-        const y=97+q*(cy-97);
-        const g=washCtx.createRadialGradient(cx-r*.28,y-r*.3,2,cx,y,r);
-        g.addColorStop(0,'#dcff9e');g.addColorStop(.42,'#a4ff38');g.addColorStop(1,'#42b917');
-        washCtx.save();washCtx.shadowColor='#91ff3f';washCtx.shadowBlur=20;washCtx.fillStyle=g;washCtx.beginPath();washCtx.arc(cx,y,r,0,Math.PI*2);washCtx.fill();washCtx.restore();
+      if(elapsed>.22){
+        // A glob of wax barrels toward the viewer as the lamp takes off.
+        // Perspective scaling turns the little bead into the screen impact.
+        const q=clamp((elapsed-.22)/(IMPACT_TIME-.22),0,1);
+        const r=8+Math.min(shape.width,shape.height)*.14*q*q*q;
+        const x=width/2+(cx-width/2)*q,y=height*.38+(cy-height*.38)*q;
+        const g=ctx.createRadialGradient(x-r*.28,y-r*.35,1,x,y,r);
+        g.addColorStop(0,'#efffc8');g.addColorStop(.22,'#caff76');
+        g.addColorStop(.58,'#8bec28');g.addColorStop(1,'#349311');
+        ctx.save();ctx.shadowColor='#8fff38';ctx.shadowBlur=23;
+        ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,r,r*(.86+.14*q),-.16,0,TAU);ctx.fill();ctx.restore();
       }
       return;
     }
     if(filmSettled)return;
-    // Expand quickly with spring-like impact, then stretch the same outline with gravity.
-    const expansion=clamp(1-Math.exp(-11*splatAge)*Math.cos(15*splatAge),.035,1.10);
+    const expansion=clamp(1-Math.exp(-10*splatAge)*Math.cos(15*splatAge),.035,1.12);
     const path=outline.map(point=>{
       const q=clamp((point.x-shape.left)/shape.width,0,1)*(film.length-1);
       const i=Math.floor(q),a=film[i],b=film[Math.min(film.length-1,i+1)],t=q-i;
@@ -395,55 +419,114 @@
       const y=splatAge<.50?point.y:y0+(y1-y0)*point.rel;
       return {x:cx+(point.x-cx)*expansion,y:cy+(y-cy)*Math.min(1,expansion)};
     });
-    const yt=Math.min(...path.map(p=>p.y)),yb=Math.max(...path.map(p=>p.y));
-    if(yb-yt<1)return;
-    const gradient=washCtx.createLinearGradient(cx-38,yt,cx+27,Math.max(yt+1,yb));
-    gradient.addColorStop(0,'rgba(176,255,103,.98)');gradient.addColorStop(.16,'rgba(125,250,42,.98)');
-    gradient.addColorStop(.54,'rgba(58,181,18,.97)');gradient.addColorStop(.84,'rgba(92,225,29,.97)');
-    gradient.addColorStop(1,'rgba(180,255,101,.99)');
-    washCtx.save();
-    washCtx.beginPath();washCtx.moveTo(path[0].x,path[0].y);
-    for(let i=1;i<path.length;i++)washCtx.lineTo(path[i].x,path[i].y);
-    washCtx.closePath();
-    washCtx.shadowColor='#85ff3c';washCtx.shadowBlur=17;washCtx.fillStyle=gradient;washCtx.fill();
-    washCtx.shadowBlur=0;washCtx.strokeStyle='rgba(211,255,170,.52)';washCtx.lineWidth=1.25;washCtx.stroke();
-    // Subtle glossy highlight over the organic silhouette. Clip to the splat itself.
-    washCtx.clip();
-    const glow=washCtx.createRadialGradient(cx-38,yt+35,1,cx-38,yt+35,Math.max(30,(yb-yt)*.62));
-    glow.addColorStop(0,'rgba(230,255,195,.30)');glow.addColorStop(.3,'rgba(191,255,116,.13)');glow.addColorStop(1,'rgba(191,255,116,0)');
-    washCtx.fillStyle=glow;washCtx.fillRect(0,0,width,height);
-    washCtx.restore();
+    const yt=Math.min(...path.map(p=>p.y)),yb=Math.max(...path.map(p=>p.y)),h=yb-yt;
+    if(h<1)return;
+    // A short, soft flash follows the impact — just one pulse, no strobe.
+    if(splatAge<.30){
+      const t=splatAge/.30,alpha=(1-t)*(1-t)*.18;
+      const flash=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(width,height)*.62);
+      flash.addColorStop(0,'rgba(176,255,85,'+alpha+')');
+      flash.addColorStop(1,'rgba(176,255,85,0)');
+      ctx.fillStyle=flash;ctx.fillRect(0,0,width,height);
+    }
+    ctx.save();
+    ctx.beginPath();
+    const start=path[0],end=path[path.length-1];
+    ctx.moveTo((start.x+end.x)/2,(start.y+end.y)/2);
+    for(let i=0;i<path.length;i++){
+      const a=path[i],b=path[(i+1)%path.length];
+      ctx.quadraticCurveTo(a.x,a.y,(a.x+b.x)/2,(a.y+b.y)/2);
+    }
+    ctx.closePath();
+    // Multiple optical layers: a dense wax body, translucent light-catching
+    // edge and thin wet highlights. All are clipped to the actual fluid shape.
+    const g=ctx.createLinearGradient(cx-shape.width*.25,yt,cx+shape.width*.30,yb);
+    g.addColorStop(0,'#caff83');g.addColorStop(.12,'#aafd42');
+    g.addColorStop(.36,'#76e920');g.addColorStop(.65,'#54c50c');
+    g.addColorStop(.84,'#42b512');g.addColorStop(1,'#98f844');
+    ctx.shadowColor='#73ff2f';ctx.shadowBlur=24;ctx.fillStyle=g;ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.save();ctx.clip();
+    // A broad dark internal rim followed by a narrow specular meniscus.
+    ctx.lineJoin='round';ctx.lineWidth=13;ctx.strokeStyle='rgba(24,78,3,.27)';ctx.stroke();
+    ctx.lineWidth=6;ctx.strokeStyle='rgba(193,255,135,.36)';ctx.stroke();
+    const highlight=ctx.createRadialGradient(cx-shape.width*.18,yt+h*.16,0,cx-shape.width*.18,yt+h*.16,Math.max(45,shape.width*.57));
+    highlight.addColorStop(0,'rgba(240,255,194,.55)');
+    highlight.addColorStop(.38,'rgba(218,255,171,.15)');
+    highlight.addColorStop(1,'rgba(175,255,118,0)');
+    ctx.fillStyle=highlight;ctx.fillRect(0,0,width,height);
+    const thickness=ctx.createRadialGradient(cx+shape.width*.19,yb-h*.20,0,cx+shape.width*.19,yb-h*.20,Math.max(30,shape.width*.43));
+    thickness.addColorStop(0,'rgba(17,73,4,.28)');thickness.addColorStop(1,'rgba(17,73,4,0)');
+    ctx.fillStyle=thickness;ctx.fillRect(0,0,width,height);
+    // Gravity stretches separate glossy streams inside the viscous film.
+    if(splatAge>.51){
+      const drain=clamp((splatAge-.51)/.8,0,1);
+      for(let i=3;i<film.length-3;i+=5){
+        const n=film[i],x=shape.left+shape.width*i/(film.length-1);
+        const len=n.bottom-n.top;
+        if(len<14)continue;
+        const strip=ctx.createLinearGradient(x,n.top,x,n.bottom);
+        strip.addColorStop(0,'rgba(229,255,190,0)');
+        strip.addColorStop(.24,'rgba(229,255,190,'+(.10*drain)+')');
+        strip.addColorStop(.82,'rgba(229,255,190,'+(.19*drain)+')');
+        strip.addColorStop(1,'rgba(229,255,190,0)');
+        ctx.lineCap='round';ctx.lineWidth=1.4+(i%3)*.9;
+        ctx.strokeStyle=strip;ctx.beginPath();
+        ctx.moveTo(x-2,n.top);ctx.bezierCurveTo(x+5,n.top+len*.34,x-4,n.top+len*.69,x,n.bottom);ctx.stroke();
+      }
+    }
+    ctx.restore();
+    // Directional rim light follows the irregular lobes, never a uniform
+    // white cartoon outline.
+    const rims=[[],[],[],[]];
+    for(let i=0;i<path.length;i++){
+      const a=path[i],b=path[(i+1)%path.length],dx=b.x-a.x,dy=b.y-a.y;
+      const l=Math.hypot(dx,dy)||1;
+      const lit=clamp((dy*.58-dx*.82)/l,0,1);
+      if(lit>=.11)rims[Math.min(3,Math.floor(lit*4))].push([a,b]);
+    }
+    for(let i=0;i<rims.length;i++){
+      const lit=(i+.5)/4;ctx.beginPath();
+      for(const [a,b] of rims[i]){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y)}
+      ctx.lineWidth=1.25+lit*1.25;ctx.lineCap='round';
+      ctx.strokeStyle='rgba(238,255,205,'+(.12+.61*lit)+')';ctx.stroke();
+    }
+    ctx.restore();
   }
   function frame(ms){
     if(!last)last=ms;
-    const dt=clamp((ms-last)/1000,.001,.035);last=ms;
-    const render=ms-lastDraw>=24;
+    const dt=clamp((ms-last)/1000,.001,.064);last=ms;
+    const render=ms-lastDraw>=25;
     if(render)lastDraw=ms;
     if(!launched){
       if(!reduce)waxStep(dt,ms/1000);
       if(render)waxSurface.draw(wax);
     }else if(!reduce&&elapsed<8){
       elapsed+=dt;
-      gooStep(dt/2,elapsed);gooStep(dt/2,elapsed);
-      splatStep(dt/2,elapsed);splatStep(dt/2,elapsed);updateReveal();
+      const count=Math.ceil(dt/.016);
+      for(let i=0;i<count;i++){gooStep(dt/count,elapsed);splatStep(dt/count,elapsed);}
+      updateReveal();
+      if(elapsed>=7.9&&!fullyRevealed){filmSettled=true;finishReveal()}
       if(render){gooSurface.draw(goo);splatSurface.draw(drops);drawSplat()}
     }
     if(!reduce&&(!launched||elapsed<8))raf=requestAnimationFrame(frame);
   }
-  function launch(){
+  function launch(event){
     if(launched)return;
+    keyboardLaunch=event?.detail===0;
     launched=true;elapsed=0;last=0;lastDraw=0;fullyRevealed=false;
-    scene.classList.add('launched');lamp.disabled=true;hint.textContent='';
-    waxSurface.clear();seedGoo(reduce);
+    scene.classList.add('launched');lamp.disabled=true;
+    seedGoo(reduce);
     form.hidden=false;form.style.clipPath='polygon(0 0,100% 0,100% 0,0 0)';
     form.setAttribute('aria-hidden','true');formFields().forEach(el=>{el.disabled=true});
     seedFilm();
     if(reduce){gooSurface.draw(goo);finishReveal()}
+    else if(document.hidden){finishReveal()}
   }
   function resetScene(){
     cancelAnimationFrame(raf);
     launched=false;elapsed=0;last=0;lastDraw=0;film=[];drops=[];outline=[];shape=null;splatAge=0;formBox=null;fullyRevealed=false;filmSettled=false;impacted=false;scene.classList.remove('launched');
-    lamp.disabled=false;form.hidden=true;form.reset();note.textContent='';reset.hidden=true;hint.textContent='Tap the lamp to switch it off.';
+    lamp.disabled=false;form.hidden=true;form.reset();note.textContent='';reset.hidden=true;note.dataset.error='false';
     goo=[];gooSurface.clear();splatSurface.clear();washCtx.clearRect(0,0,width,height);seedWax();waxSurface.draw(wax);
     lamp.focus({preventScroll:true});
     if(!reduce)raf=requestAnimationFrame(frame);
@@ -476,7 +559,7 @@
       note.dataset.error='true';note.textContent=err.message==='Failed to fetch'?'Unable to connect to sign-in service.':err.message;
       form.elements.password.value='';form.elements.password.focus();
     }finally{
-      submitting=false;reset.disabled=false;submitButton.disabled=false;submitButton.textContent='Sign in';
+      submitting=false;reset.disabled=false;submitButton.disabled=false;submitButton.textContent='Sign in →';
     }
   });
   seedWax();waxSurface.draw(wax);
